@@ -1,6 +1,6 @@
 from create_wav import *
 
-def wav_from_text(filename, play=True, save_parts=False):
+def parse_file(filename):
     #get data from file
     print("reading file")
     file = open("sheets/"+filename,"r")
@@ -13,6 +13,7 @@ def wav_from_text(filename, play=True, save_parts=False):
     match metadata[3]:
         case "sine":
             wave_function = sine_wave
+            otones = None
         case "test1":
             wave_function = instrument
             otones=[1,0.7,0.5,0.4,0.3,0.33,0.2]
@@ -21,6 +22,7 @@ def wav_from_text(filename, play=True, save_parts=False):
             otones=[1,0.01,0.05,0.005,0.03,0,0.02]
         case "exp":
             wave_function = exp_overtones
+            otones = None
             
     changing_notes = []# for transposition
     for change in metadata[4:]:
@@ -28,9 +30,8 @@ def wav_from_text(filename, play=True, save_parts=False):
             changing_notes.append(int(change))
         except ValueError:
             pass
-        
-    
-    sample_arrays = []
+
+    melodies = []
     for n,line in enumerate(lines[1:]):
         print("making melody")
         premelody = line.split(",")#still text
@@ -63,24 +64,17 @@ def wav_from_text(filename, play=True, save_parts=False):
                     pass
                 else:
                     raise ValueError("Note not interpretable: ," + note + ",")
+        melodies.append(melody)
+    return melodies, (bpm, bar, subbar, wave_function, changing_notes, otones)
 
-        melody = transpose(melody, changing_notes)
-        
-        #convert to samples
-        if wave_function == instrument:
-            sample_arrays.append(create_music(melody, otones, bpm=bpm, bar=bar, subbar=subbar, wave_function=wave_function, dobaseboost=(n==3)))
-        else:
-            sample_arrays.append(create_music(melody,bpm=bpm,bar=bar,subbar=subbar,wave_function=wave_function))
-        if save_parts:
-            if n < 4:
-                name = "music/"+filename+"_"+["Sopran","Alt","Tenor","Bass"][n]
-            else:
-                name = "music/"+filename+"_part"+str(n+1)
-            save_as_wav(sample_arrays[-1], play=False, filename=name)
+def wav_from_text(filename, play=True, save_parts=False):
+    melodies, metadata = parse_file(filename)
+    bpm, bar, subbar, wave_function, changing_notes, otones = metadata
 
-    #save complete file
-    sample_array = merge(sample_arrays)
-    save_as_wav(sample_array, play=play, filename="music/"+filename)
+    if wave_function == instrument:
+        create_wav(melodies, "music/"+filename, otones, changing_notes=changing_notes,play=play, save_parts=save_parts, bpm=bpm, bar=bar, subbar=subbar, wave_function=wave_function, dobaseboost=(n==3))
+    else:
+        create_wav(melodies, "music/"+filename,changing_notes=changing_notes,play=play, save_parts=save_parts, bpm=bpm,bar=bar,subbar=subbar,wave_function=wave_function)
 
 
 if __name__ == "__main__":

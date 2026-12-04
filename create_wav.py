@@ -1,5 +1,6 @@
 import subprocess, os, sys, math, random
 from ctypes import *
+import itertools, operator
 
 from wave_generators import *
 
@@ -166,13 +167,28 @@ def scale(sample_array, scalar):
     for i in range(len(sample_array)):
         sample_array[i] *= scalar
 
-import itertools, operator
+
 def merge(sample_arrays,weights=None):
     print("merging tracks")
     if weights:
         for weight, sample_array in zip(weights, sample_arrays):
             scale(sample_array, weight)
     return list(map(sum, itertools.zip_longest(*sample_arrays, fillvalue=0)))
+
+def create_wav(melodies, filename, *args, changing_notes=[], play=True, save_parts=False, **kwargs):
+    sample_arrays = []
+    for melody in melodies:
+        melody = transpose(melody, changing_notes)
+        
+        #convert to samples
+        sample_arrays.append(create_music(melody, *args, **kwargs))
+        if save_parts:
+            name = filename+"_part"+str(n+1)
+            save_as_wav(sample_arrays[-1], play=False, filename=name)
+
+    #save complete file
+    sample_array = merge(sample_arrays)
+    save_as_wav(sample_array, play=play, filename=filename)
 
 if __name__=="__main__":
 
